@@ -1,0 +1,82 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Ring Builder | KREAN JEWELS</title><style>
+:root{color-scheme:light}*{box-sizing:border-box}body{margin:0;background:#f6f2eb;color:#2c2822;font:1rem system-ui,sans-serif}main{max-width:60rem;margin:auto;padding:clamp(1rem,5vw,4rem)}header{border-bottom:1px solid #ccc2b2;padding-bottom:1rem}header span{letter-spacing:.2em;font-size:.8rem}h1,h2{font-family:Georgia,serif;font-weight:500}h1{font-size:clamp(2.4rem,7vw,4.5rem);margin:.35rem 0}h2{font-size:2rem;margin:.5rem 0}p{line-height:1.55}section{margin-top:1.25rem;background:#fff;padding:clamp(1rem,4vw,2rem);border:1px solid #d8d0c4;border-radius:.55rem}label{display:block;margin:1rem 0;font-weight:600}select,button{font:inherit;padding:.7rem;border-radius:.3rem;border:1px solid #7d766a}select{display:block;width:100%;margin-top:.35rem;background:white}button{background:#293c33;color:white;cursor:pointer;margin:.35rem .35rem .35rem 0}button.secondary{background:white;color:#293c33}.preview{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,15rem),1fr));align-items:center;gap:1rem}canvas{display:block;width:100%;max-width:20rem;height:auto;margin:auto;background:#f6f2eb;border-radius:.4rem}#total{font-size:1.25rem;font-weight:700}
+</style></head><body><main><header><span>KREAN JEWELS</span><h1>Build your own ring</h1><p>Demo catalog · Sample settings, stones and USD prices</p></header>
+<section id="setting-step" aria-labelledby="setting-heading"><h2 id="setting-heading" tabindex="-1">1. Choose a setting</h2><form id="setting-form"><label>14K yellow gold setting<select id="setting" required></select></label><p id="setting-note"></p><button>Choose a diamond</button></form></section>
+<section id="diamond-step" hidden aria-labelledby="diamond-heading"><h2 id="diamond-heading" tabindex="-1">2. Choose a diamond</h2><p id="selected-setting"></p><form id="diamond-form"><label>Compatible center diamond<select id="diamond" required></select></label><button class="secondary" type="button" id="back-setting">Back to settings</button><button>Preview ring</button></form></section>
+<section id="preview-step" hidden aria-labelledby="preview-heading"><h2 id="preview-heading" tabindex="-1">3. Preview your ring</h2><div class="preview"><canvas width="320" height="280" role="img" aria-label="Illustrative ring drawing"></canvas><div><p id="summary"></p><p id="total"></p><p>Illustration only. Mounting fit requires verified stone dimensions.</p></div></div><button class="secondary" id="back-diamond">Change diamond</button><button id="start-over">Start over</button></section>
+</main><script>
+const settings=[{id:"solitaire",name:"Four-Prong Solitaire",price:340,shapes:["Round","Oval"],min:1,max:3},{id:"pave",name:"Cathedral Pavé",price:520,shapes:["Round","Oval"],min:1,max:2},{id:"bezel",name:"Emerald Bezel",price:460,shapes:["Emerald"],min:1,max:3}];
+const diamonds=[{id:"r1",shape:"Round",ct:1.5,grade:"E · VS1 · IGI",price:490},{id:"o1",shape:"Oval",ct:2,grade:"D · VS1 · IGI",price:690},{id:"o2",shape:"Oval",ct:2.5,grade:"F · VVS2 · IGI",price:930},{id:"e1",shape:"Emerald",ct:2,grade:"E · VVS2 · IGI",price:740}];
+function fits(setting,diamond){
+  return setting.shapes.includes(diamond.shape) && diamond.ct >= setting.min && diamond.ct <= setting.max;
+}
+function quote(setting,diamond){
+  if(!fits(setting,diamond)) throw Error("Choose a compatible diamond.");
+  return setting.price + diamond.price;
+}
+const get=id=>document.getElementById(id);
+const setting=get("setting"), diamond=get("diamond");
+const usd=new Intl.NumberFormat("en-US",{style:"currency",currency:"USD",maximumFractionDigits:0});
+const currentSetting=()=>settings.find(item=>item.id===setting.value);
+const currentDiamond=()=>diamonds.find(item=>item.id===diamond.value);
+const stoneName=stone=>stone.ct.toFixed(2)+" ct "+stone.shape+" · "+stone.grade;
+const steps=["setting","diamond","preview"];
+function show(step){
+  for(const name of steps) get(name+"-step").hidden=name!==step;
+  get(step+"-heading").focus();
+}
+function describe(){
+  const item=currentSetting();
+  get("setting-note").textContent=item.shapes.join(" or ")+" · "+item.min+"–"+item.max+" ct";
+}
+function draw(item,stone){
+  const canvas=document.querySelector("canvas"), ctx=canvas.getContext("2d");
+  if(!ctx)return;
+  canvas.setAttribute("aria-label",item.name+" with a "+stone.shape.toLowerCase()+" center stone");
+  ctx.clearRect(0,0,320,280);
+  ctx.beginPath();ctx.ellipse(160,156,73,76,0,0,Math.PI*2);
+  ctx.strokeStyle="#aa803c";ctx.lineWidth=15;ctx.stroke();
+  ctx.strokeStyle="#e5c78d";ctx.lineWidth=8;ctx.stroke();
+  if(item.id==="pave"){
+    for(let n=-3;n<=3;n++){
+      const angle=n*.24;
+      ctx.beginPath();ctx.arc(160+73*Math.sin(angle),156-76*Math.cos(angle),4,0,Math.PI*2);
+      ctx.fillStyle="#fff";ctx.fill();
+    }
+  }
+  const size=27+stone.ct*3;
+  ctx.beginPath();
+  if(stone.shape==="Emerald"){
+    const x=size*.7,y=size,c=8;
+    [[-x+c,-y],[x-c,-y],[x,-y+c],[x,y-c],[x-c,y],[-x+c,y],[-x,y-c],[-x,-y+c]].forEach(([dx,dy],i)=>i?ctx.lineTo(160+dx,78+dy):ctx.moveTo(160+dx,78+dy));
+    ctx.closePath();
+  }else{
+    ctx.ellipse(160,78,stone.shape==="Oval"?size*.75:size,size,0,0,Math.PI*2);
+  }
+  const light=ctx.createLinearGradient(130,42,185,112);
+  light.addColorStop(0,"#a9bec7");light.addColorStop(.48,"#fff");light.addColorStop(1,"#a1b9c5");
+  ctx.fillStyle=light;ctx.fill();
+  ctx.strokeStyle=item.id==="bezel"?"#aa803c":"#607b87";ctx.lineWidth=item.id==="bezel"?6:2;ctx.stroke();
+}
+for(const item of settings) setting.add(new Option(item.name+" · "+usd.format(item.price),item.id));
+setting.addEventListener("change",describe);describe();
+get("setting-form").addEventListener("submit",event=>{
+  event.preventDefault();
+  const item=currentSetting(), previous=diamond.value;
+  diamond.replaceChildren(...diamonds.filter(stone=>fits(item,stone)).map(stone=>new Option(stoneName(stone)+" · "+usd.format(stone.price),stone.id)));
+  if([...diamond.options].some(option=>option.value===previous)) diamond.value=previous;
+  get("selected-setting").textContent=item.name+" · 14K yellow gold";
+  show("diamond");
+});
+get("diamond-form").addEventListener("submit",event=>{
+  event.preventDefault();
+  const item=currentSetting(),stone=currentDiamond();
+  get("summary").textContent=item.name+" in 14K yellow gold with a "+stoneName(stone)+" center.";
+  get("total").textContent="Sample total: "+usd.format(quote(item,stone));
+  draw(item,stone);show("preview");
+});
+get("back-setting").addEventListener("click",()=>show("setting"));
+get("back-diamond").addEventListener("click",()=>show("diamond"));
+get("start-over").addEventListener("click",()=>{setting.selectedIndex=0;diamond.replaceChildren();describe();show("setting");});
+</script></body></html>
